@@ -1,0 +1,11 @@
+# Secrets and local state
+.env
+certs/
+*.pem
+*.key
+*.tfstate*
+.terraform/
+__pycache__/
+*.pyc
+.DS_Store
+data/

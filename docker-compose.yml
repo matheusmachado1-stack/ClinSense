@@ -1,0 +1,54 @@
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: clinsense-mqtt
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./mosquitto:/mosquitto/config:ro
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:latest
+    container_name: clinsense-minio
+    command: server /data --console-address ":9001"
+    env_file: .env
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - minio_data:/data
+    restart: unless-stopped
+
+  localstack:
+    image: localstack/localstack:latest
+    container_name: clinsense-localstack
+    environment:
+      - SERVICES=dynamodb,sns,s3,firehose,lambda,iam,sts
+      - AWS_DEFAULT_REGION=us-east-1
+      - DEBUG=0
+    ports:
+      - "127.0.0.1:4566:4566"
+    volumes:
+      - localstack_data:/var/lib/localstack
+    restart: unless-stopped
+
+  app:
+    build: .
+    container_name: clinsense-app
+    env_file: .env
+    environment:
+      - MQTT_HOST=mosquitto
+      - MQTT_PORT=1883
+      - MINIO_ENDPOINT=http://minio:9000
+      - LOCALSTACK_ENDPOINT=http://localstack:4566
+    depends_on:
+      - mosquitto
+      - minio
+      - localstack
+    command: ["python", "app/processor.py"]
+    restart: unless-stopped
+
+volumes:
+  minio_data:
+  localstack_data:
